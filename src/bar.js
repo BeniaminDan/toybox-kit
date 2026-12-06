@@ -61,6 +61,7 @@ export function createToybar(host, options = {}) {
     const state = {};
     const views = new Map();
     const known = new Map();
+    let refitting = 0; // the pending frame for a layout check
     const ticker = createTicker();
     const sampler = createSampler();
     const stop = new AbortController();
@@ -102,6 +103,8 @@ export function createToybar(host, options = {}) {
     function setValue(id, value) {
         state[id] = value;
         for (const view of views.get(id) ?? []) view.show(value);
+        // A readout can grow, so check the bar still fits once it has redrawn.
+        if (known.get(id)?.type === "readout") refit();
         emit("change", id, value, { ...state });
         emit(id, value);
         save();
@@ -449,6 +452,11 @@ export function createToybar(host, options = {}) {
         fit();
         updateTone();
         wake();
+    }
+
+    function refit() {
+        cancelAnimationFrame(refitting);
+        refitting = requestAnimationFrame(fit);
     }
 
     // Layout: a bar while it fits, one button and a sheet when it doesn't.
