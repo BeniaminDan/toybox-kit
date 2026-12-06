@@ -8,6 +8,7 @@
 .root {
     position: absolute;
     inset: 0;
+    container: toybar / size;
     pointer-events: none;
     font: 400 13.5px/1.2 Sora, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     letter-spacing: 0;
@@ -1483,6 +1484,34 @@ button {
     gap: 2px;
     min-height: 0;
     overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+
+/* Short screens (a phone on its side): the sheet lays its controls side by side. */
+@container toybar (max-height: 420px) {
+    .sheet {
+        padding: 10px 12px 8px;
+        max-height: calc(100% - 66px);
+    }
+
+    .sheet-head {
+        padding-bottom: 2px;
+    }
+
+    .sheet-head .eyebrow {
+        display: none;
+    }
+
+    .sheet-body {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 4px 14px;
+    }
+
+    .buttons {
+        padding: 0;
+    }
 }
 
 .buttons {
