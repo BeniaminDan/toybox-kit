@@ -1,0 +1,16 @@
+{
+  "name": "toybox-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The shared toolbar for the toybox toys.",
+  "type": "module",
+  "exports": "./src/index.js",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

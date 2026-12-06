@@ -1,0 +1,1629 @@
+/* The bar lives in a shadow root, so none of this leaks into the toy, and the toy's styles don't leak in. */
+
+/* Colours. The default is the dark version, for dark scenes; .on-light is the white version. */
+* {
+    box-sizing: border-box;
+}
+
+.root {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font: 400 13.5px/1.2 Sora, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    color: var(--fg);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ink: #030712;
+    --fg: #fff;
+    --fg-soft: rgb(255 255 255 / 0.62);
+    --surface: var(--ink);
+    --edge: rgb(255 255 255 / 0.7);
+    --edge-soft: rgb(255 255 255 / 0.24);
+    --shadow-edge: #374151;
+    --stripe: #4b5563;
+    --hover: rgb(255 255 255 / 0.1);
+    --track: rgb(255 255 255 / 0.24);
+    --chosen: #fff;
+    --chosen-fg: var(--ink);
+    --accent: var(--tb-accent-dark, var(--tb-accent, #fff));
+    --accent-fg: var(--tb-accent-ink-dark, var(--tb-accent-ink, var(--ink)));
+    --h: var(--tb-height, 34px);
+    --radius: var(--tb-radius, 999px);
+    --radius-inner: max(4px, calc(var(--radius) - 4px));
+    --gap: 16px;
+    --offset: 4px;
+    --stripe-gap: 5px;
+}
+
+.on-light {
+    color: var(--fg);
+    --fg: var(--ink);
+    --fg-soft: #6b7280;
+    --surface: #fff;
+    --edge: var(--ink);
+    --edge-soft: #d1d5db;
+    --shadow-edge: #71717a;
+    --stripe: #71717a;
+    --hover: #f3f4f6;
+    --track: #d1d5db;
+    --chosen: var(--ink);
+    --chosen-fg: #fff;
+    --accent: var(--tb-accent-light, var(--tb-accent, var(--ink)));
+    --accent-fg: var(--tb-accent-ink-light, var(--tb-accent-ink, #fff));
+}
+
+button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+}
+
+/* Panels and pattern buttons: a surface on top and a striped copy behind, nudged down and left. */
+.panel,
+.pattern-button,
+.layout-pills .bar > :not(.sep) {
+    isolation: isolate;
+    pointer-events: auto;
+    color: var(--fg);
+}
+
+.panel::after,
+.pattern-button::after,
+.layout-pills .bar > :not(.sep)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    pointer-events: none;
+    transition: background 0.2s;
+}
+
+.panel::before,
+.pattern-button::before,
+.layout-pills .bar > :not(.sep)::before,
+.orb-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    transform: translate(calc(var(--offset) * -1), var(--offset));
+    background: repeating-linear-gradient(-45deg, var(--stripe) 0 1px, transparent 1px var(--stripe-gap)), var(--surface);
+    box-shadow: inset 0 0 0 1px var(--shadow-edge), 0 10px 15px -3px rgb(0 0 0 / 0.14), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    pointer-events: none;
+}
+
+.flat .panel::before,
+.flat .pattern-button::before,
+.flat.layout-pills .bar > :not(.sep)::before,
+.flat .orb-frame::before,
+.flat .knob-shadow,
+.flat .wheel-shadow {
+    display: none;
+}
+
+.pattern-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: var(--h);
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.pattern-button:hover::after {
+    background: linear-gradient(var(--hover), var(--hover)), var(--surface);
+}
+
+.pattern-button.solid {
+    color: var(--chosen-fg);
+}
+
+.pattern-button.solid::after {
+    background: var(--chosen);
+    box-shadow: inset 0 0 0 1px var(--chosen);
+}
+
+.pattern-button.solid:hover::after {
+    background: linear-gradient(rgb(128 128 128 / 0.18), rgb(128 128 128 / 0.18)), var(--chosen);
+}
+
+/* The bar and where it sits. */
+.bar {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 32px);
+    padding: 4px;
+    border-radius: var(--radius);
+    transition: opacity 0.35s, transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+.at-bottom .bar {
+    left: 50%;
+    bottom: var(--gap);
+    transform: translateX(-50%);
+}
+
+.at-top .bar {
+    left: 50%;
+    top: var(--gap);
+    transform: translateX(-50%);
+}
+
+.at-left .bar,
+.at-right .bar {
+    top: 50%;
+    flex-direction: column;
+    max-height: calc(100% - 32px);
+    border-radius: min(var(--radius), 26px);
+    transform: translateY(-50%);
+}
+
+.at-left .bar {
+    left: var(--gap);
+}
+
+.at-right .bar {
+    right: var(--gap);
+}
+
+.idle .bar,
+.idle .corner {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.at-bottom.idle .bar {
+    transform: translate(-50%, 12px) scale(0.94);
+}
+
+.at-top.idle .bar {
+    transform: translate(-50%, -12px) scale(0.94);
+}
+
+.at-left.idle .bar {
+    transform: translate(-12px, -50%) scale(0.94);
+}
+
+.at-right.idle .bar {
+    transform: translate(12px, -50%) scale(0.94);
+}
+
+/* Layout: pills. Each group is its own pattern button. */
+.layout-pills .bar {
+    gap: 10px;
+    padding: 0 0 var(--offset) var(--offset);
+}
+
+.layout-pills .bar::before,
+.layout-pills .bar::after,
+.layout-pills .bar > .sep {
+    display: none;
+}
+
+.layout-pills .bar > :not(.sep) {
+    position: relative;
+    border-radius: var(--radius);
+}
+
+.layout-pills .bar > .modes {
+    padding: 4px;
+}
+
+.layout-pills .bar > :not(.sep):not(.modes) {
+    min-height: calc(var(--h) + 8px);
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.layout-pills .bar > .pill:hover {
+    background: none;
+}
+
+.layout-pills .bar > .pill:hover::after {
+    background: linear-gradient(var(--hover), var(--hover)), var(--surface);
+}
+
+.layout-pills .bar > .action-outline,
+.layout-pills .bar > .hold {
+    box-shadow: none;
+}
+
+.layout-pills .bar > .action-solid::after {
+    background: var(--chosen);
+}
+
+/* Layout: edge. A strip along one side with a striped band. */
+.layout-edge .bar {
+    max-width: none;
+    max-height: none;
+    justify-content: center;
+    padding: 6px 16px;
+    border-radius: 0;
+    transform: none;
+}
+
+.layout-edge .bar::before {
+    border-radius: 0;
+    transform: none;
+    background: repeating-linear-gradient(-45deg, var(--stripe) 0 1px, transparent 1px var(--stripe-gap));
+    box-shadow: none;
+}
+
+.layout-edge.at-bottom .bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.layout-edge.at-bottom .bar::after {
+    box-shadow: inset 0 1px 0 var(--edge);
+}
+
+.layout-edge.at-bottom .bar::before {
+    inset: auto 0 100% 0;
+    height: 8px;
+}
+
+.layout-edge.at-top .bar {
+    left: 0;
+    right: 0;
+    top: 0;
+}
+
+.layout-edge.at-top .bar::after {
+    box-shadow: inset 0 -1px 0 var(--edge);
+}
+
+.layout-edge.at-top .bar::before {
+    inset: 100% 0 auto 0;
+    height: 8px;
+}
+
+.layout-edge.at-left .bar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.layout-edge.at-left .bar::after {
+    box-shadow: inset -1px 0 0 var(--edge);
+}
+
+.layout-edge.at-left .bar::before {
+    inset: 0 auto 0 100%;
+    width: 8px;
+}
+
+.layout-edge.at-right .bar {
+    top: 0;
+    bottom: 0;
+    right: 0;
+}
+
+.layout-edge.at-right .bar::after {
+    box-shadow: inset 1px 0 0 var(--edge);
+}
+
+.layout-edge.at-right .bar::before {
+    inset: 0 100% 0 auto;
+    width: 8px;
+}
+
+.layout-edge.at-bottom.idle .bar {
+    transform: translateY(calc(100% + 9px));
+}
+
+.layout-edge.at-top.idle .bar {
+    transform: translateY(calc(-100% - 9px));
+}
+
+.layout-edge.at-left.idle .bar {
+    transform: translateX(calc(-100% - 9px));
+}
+
+.layout-edge.at-right.idle .bar {
+    transform: translateX(calc(100% + 9px));
+}
+
+/* Layout: mono. Small code-style tags, the opposite colour of the scene. */
+.layout-mono .bar {
+    gap: 2px;
+    padding: 3px;
+    font: 600 10.5px/1 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    --h: calc(var(--tb-height, 34px) - 10px);
+    --offset: 3px;
+    --stripe-gap: 4px;
+}
+
+.layout-mono .bar:not(.on-light) {
+    --surface: #fff;
+    --fg: var(--ink);
+    --fg-soft: #6b7280;
+    --edge: var(--ink);
+    --edge-soft: #d1d5db;
+    --shadow-edge: #71717a;
+    --stripe: #71717a;
+    --hover: #f3f4f6;
+    --track: #d1d5db;
+    --chosen: var(--ink);
+    --chosen-fg: #fff;
+    --accent: var(--ink);
+    --accent-fg: #fff;
+}
+
+.layout-mono .bar.on-light {
+    --surface: var(--ink);
+    --fg: #fff;
+    --fg-soft: rgb(255 255 255 / 0.62);
+    --edge: var(--ink);
+    --edge-soft: rgb(255 255 255 / 0.25);
+    --shadow-edge: #374151;
+    --stripe: #4b5563;
+    --hover: rgb(255 255 255 / 0.12);
+    --track: rgb(255 255 255 / 0.25);
+    --chosen: #fff;
+    --chosen-fg: var(--ink);
+    --accent: #fff;
+    --accent-fg: var(--ink);
+}
+
+.layout-mono .bar .label,
+.layout-mono .bar .readout {
+    font-size: 10px;
+}
+
+.layout-mono .bar .modes .pill {
+    padding: 0 10px;
+    font-weight: 600;
+}
+
+/* Layout: tuck. Folds into one round button while the toy plays. */
+.tuck-button {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s;
+}
+
+.at-bottom .tuck-button {
+    left: 50%;
+    bottom: var(--gap);
+    transform: translateX(-50%);
+}
+
+.at-top .tuck-button {
+    left: 50%;
+    top: var(--gap);
+    transform: translateX(-50%);
+}
+
+.at-left .tuck-button {
+    top: 50%;
+    left: var(--gap);
+    transform: translateY(-50%);
+}
+
+.at-right .tuck-button {
+    top: 50%;
+    right: var(--gap);
+    transform: translateY(-50%);
+}
+
+.layout-tuck.idle .tuck-button {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Shared pieces inside the bar. */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: var(--h);
+    padding: 0 13px;
+    border-radius: var(--radius-inner);
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+}
+
+.pill:hover {
+    background: var(--hover);
+}
+
+.pill svg,
+.icon-button svg,
+.hint-pill svg {
+    flex: none;
+}
+
+.label {
+    padding: 0 2px;
+    color: var(--fg-soft);
+    font: 400 11.5px var(--mono);
+    white-space: nowrap;
+}
+
+.sep {
+    flex: none;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: var(--track);
+}
+
+.at-left .bar .sep,
+.at-right .bar .sep {
+    width: 18px;
+    height: 1px;
+    margin: 4px 0;
+}
+
+.at-left .bar .label,
+.at-right .bar .label {
+    display: none;
+}
+
+.icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--h) - 4px);
+    height: calc(var(--h) - 4px);
+    border-radius: 50%;
+}
+
+.icon-button:hover {
+    background: var(--hover);
+}
+
+/* Modes: like the site's view switch, with a thumb that slides to the chosen one. */
+.modes {
+    position: relative;
+    display: flex;
+    gap: 4px;
+}
+
+.at-left .bar .modes,
+.at-right .bar .modes {
+    flex-direction: column;
+}
+
+.thumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: var(--radius-inner);
+    background: var(--chosen);
+    pointer-events: none;
+    transition: left 0.34s cubic-bezier(0.3, 1.3, 0.5, 1), top 0.34s cubic-bezier(0.3, 1.3, 0.5, 1), width 0.3s, height 0.3s;
+}
+
+.modes .pill {
+    position: relative;
+    color: var(--fg-soft);
+}
+
+.modes .pill:hover {
+    color: var(--fg);
+}
+
+.modes .pill[aria-pressed="true"] {
+    color: var(--chosen-fg);
+    font-weight: 600;
+}
+
+.modes .pill[aria-pressed="true"]:hover {
+    background: none;
+}
+
+/* Buttons. */
+.action-outline,
+.action-ghost,
+.action-solid {
+    font-weight: 600;
+}
+
+.action-outline {
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.action-solid {
+    background: var(--chosen);
+    color: var(--chosen-fg);
+}
+
+.action-solid:hover {
+    background: var(--chosen);
+    opacity: 0.88;
+}
+
+.hold {
+    position: relative;
+    isolation: isolate;
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font-weight: 600;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.hold .fill {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--chosen) 45%, transparent) 0 1.5px, transparent 1.5px 4.5px);
+    clip-path: inset(0 100% 0 0);
+    pointer-events: none;
+}
+
+.hold > span {
+    position: relative;
+    z-index: 1;
+}
+
+.hold.full {
+    color: var(--chosen-fg);
+}
+
+.hold.full .fill {
+    background: var(--chosen);
+}
+
+.hold.done {
+    animation: pop 0.45s;
+}
+
+/* Switches. */
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--h);
+    padding: 0 12px 0 8px;
+    border-radius: var(--radius-inner);
+}
+
+.switch:hover {
+    background: var(--hover);
+}
+
+.switch[aria-pressed="false"],
+.chip[aria-pressed="false"] {
+    color: var(--fg-soft);
+}
+
+.switch .knob {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 99px;
+    box-shadow: inset 0 0 0 1.5px var(--fg-soft);
+    transition: background 0.25s, box-shadow 0.25s;
+}
+
+.switch .knob::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fg-soft);
+    transition: transform 0.38s cubic-bezier(0.3, 1.7, 0.5, 1), background 0.25s;
+}
+
+.switch[aria-pressed="true"] .knob {
+    background: var(--chosen);
+    box-shadow: inset 0 0 0 1.5px var(--chosen);
+}
+
+.switch[aria-pressed="true"] .knob::after {
+    background: var(--chosen-fg);
+    transform: translateX(12px);
+}
+
+.chip .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--fg-soft);
+    transition: background 0.25s, box-shadow 0.25s;
+}
+
+.chip[aria-pressed="true"] .dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Swatches. */
+.swatches {
+    display: flex;
+    gap: 5px;
+    padding: 0 5px;
+}
+
+.at-left .bar .swatches,
+.at-right .bar .swatches {
+    flex-direction: column;
+    padding: 5px 0;
+}
+
+.swatch {
+    flex: none;
+    width: calc(var(--h) - 12px);
+    height: calc(var(--h) - 12px);
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3);
+    transition: transform 0.2s;
+}
+
+.swatch:hover {
+    transform: scale(1.14);
+}
+
+.swatch[aria-pressed="true"] {
+    outline: 1.5px solid var(--fg);
+    outline-offset: 2px;
+}
+
+/* Slider. */
+.slider {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: var(--h);
+    padding: 0 10px;
+}
+
+.track {
+    position: relative;
+    flex: none;
+    width: 96px;
+    height: 20px;
+    touch-action: none;
+    cursor: pointer;
+}
+
+.track svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.track-line {
+    fill: none;
+    stroke: var(--track);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.track-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.slider-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 15px;
+    height: 15px;
+    margin: -7.5px 0 0 -7.5px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--fg), 0 1px 3px rgb(0 0 0 / 0.25);
+    transition: transform 0.18s;
+}
+
+.track:hover .slider-thumb,
+.dragging .slider-thumb {
+    transform: scale(1.18);
+}
+
+.value {
+    min-width: 2ch;
+    color: var(--fg-soft);
+    font: 400 11.5px var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.bubble {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--chosen);
+    color: var(--chosen-fg);
+    font: 600 11px var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: none;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.15s, transform 0.15s;
+}
+
+.at-top .bar .bubble {
+    top: calc(100% + 10px);
+    bottom: auto;
+}
+
+.dragging .bubble {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Knob. */
+.knob-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--h);
+    padding: 0 10px 0 4px;
+}
+
+.dial {
+    position: relative;
+    flex: none;
+    width: calc(var(--h) + 2px);
+    height: calc(var(--h) + 2px);
+    margin: -3px 0;
+    border-radius: 50%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.dial:active {
+    cursor: grabbing;
+}
+
+.dial svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.knob-track {
+    fill: none;
+    stroke: var(--track);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
+.knob-value {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
+.knob-body {
+    fill: var(--surface);
+    stroke: var(--fg);
+    stroke-width: 1.2;
+}
+
+.knob-shadow {
+    stroke: var(--shadow-edge);
+    stroke-width: 0.8;
+}
+
+.knob-stripes {
+    stroke: var(--stripe);
+    stroke-width: 0.6;
+}
+
+.knob-pointer {
+    stroke: var(--fg);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+.knob-ticks line {
+    stroke: var(--fg-soft);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+}
+
+/* Stepper. */
+.stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: var(--h);
+    padding: 0 3px 0 10px;
+}
+
+.stepper button {
+    display: grid;
+    place-items: center;
+    width: calc(var(--h) - 8px);
+    height: calc(var(--h) - 8px);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--edge-soft);
+    font-size: 15px;
+    line-height: 1;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: box-shadow 0.2s;
+}
+
+.stepper button:hover {
+    box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+.digits {
+    position: relative;
+    display: inline-block;
+    min-width: 1.9em;
+    height: 1.3em;
+    overflow: hidden;
+    font: 600 12.5px/1.3em var(--mono);
+    text-align: center;
+}
+
+.digits span {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.34s cubic-bezier(0.3, 1.35, 0.5, 1), opacity 0.25s;
+}
+
+.stepper.bump .digits {
+    animation: shake 0.3s;
+}
+
+/* Colour orb, its panel and the colour wheel. */
+.colour {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--h);
+    padding: 0 8px 0 6px;
+}
+
+.orb-frame {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    width: calc(var(--h) - 10px);
+    height: calc(var(--h) - 10px);
+    border-radius: 50%;
+    touch-action: none;
+    transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+    --offset: 2.5px;
+    --stripe-gap: 4px;
+}
+
+.orb-frame:hover {
+    transform: translate(1.5px, -1.5px);
+}
+
+.orb {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #888;
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+
+.orb.splash::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--c);
+    border-radius: 50%;
+    animation: ripple 0.55s ease-out forwards;
+}
+
+.colour-panel {
+    width: 236px;
+    gap: 10px;
+}
+
+.colour-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    justify-items: center;
+    gap: 6px;
+}
+
+.colour-grid .swatch {
+    width: 24px;
+    height: 24px;
+}
+
+.strip {
+    position: relative;
+    height: 14px;
+    margin: 0 5px;
+    border-radius: 99px;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+    touch-action: none;
+    cursor: pointer;
+}
+
+.strip i {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    margin: -9px;
+    border: 2.5px solid var(--surface);
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 0 1.5px var(--fg);
+    pointer-events: none;
+}
+
+.colour-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+}
+
+.recent {
+    display: flex;
+    flex: 1;
+    gap: 5px;
+    padding-left: 3px;
+}
+
+.recent .swatch {
+    width: 18px;
+    height: 18px;
+}
+
+.hex {
+    color: var(--fg-soft);
+    font: 400 11px var(--mono);
+}
+
+.wheel {
+    position: absolute;
+    width: 184px;
+    height: 184px;
+    margin: -92px 0 0 -92px;
+    pointer-events: none;
+    animation: grow 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.wheel-shadow,
+.wheel-colours {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, transparent 37px, #000 38.5px);
+    mask: radial-gradient(circle, transparent 37px, #000 38.5px);
+}
+
+.wheel-shadow {
+    transform: translate(-7px, 7px);
+    background: repeating-linear-gradient(-45deg, var(--stripe) 0 1px, transparent 1px 6px), var(--surface);
+}
+
+.wheel-colours {
+    background: radial-gradient(circle, rgb(0 0 0 / 0.6) 38px, rgb(0 0 0 / 0) 62px, rgb(255 255 255 / 0) 68px, rgb(255 255 255 / 0.62) 92px), conic-gradient(hsl(0 80% 55%), hsl(30 80% 55%), hsl(60 80% 55%), hsl(90 80% 55%), hsl(120 80% 55%), hsl(150 80% 55%), hsl(180 80% 55%), hsl(210 80% 55%), hsl(240 80% 55%), hsl(270 80% 55%), hsl(300 80% 55%), hsl(330 80% 55%), hsl(360 80% 55%));
+}
+
+.wheel-lines {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.wheel-lines::after {
+    content: "";
+    position: absolute;
+    inset: 53.5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--edge);
+}
+
+.wheel-centre {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin: -29px;
+    border-radius: 50%;
+    background: var(--c, #888);
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--edge);
+    color: #fff;
+    font: 700 22px system-ui;
+}
+
+.wheel.cancel .wheel-centre::after {
+    content: "×";
+    text-shadow: 0 1px 4px #000;
+}
+
+.wheel-marker {
+    position: absolute;
+    left: 92px;
+    top: 92px;
+    width: 22px;
+    height: 22px;
+    margin: -11px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.wheel.cancel .wheel-marker {
+    opacity: 0;
+}
+
+/* XY pad. */
+.xy {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--h);
+    padding: 0 10px 0 4px;
+}
+
+.xy-pad {
+    position: relative;
+    flex: none;
+    width: calc(var(--h) - 6px);
+    height: calc(var(--h) - 6px);
+    border-radius: min(8px, var(--radius));
+    background: radial-gradient(circle, var(--fg-soft) 0.8px, transparent 1.1px) 1px 1px / 5px 5px;
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+    touch-action: none;
+    cursor: grab;
+}
+
+.puck {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface);
+    pointer-events: none;
+}
+
+.xy-big {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    border-radius: min(22px, var(--radius));
+    animation: grow 0.26s cubic-bezier(0.3, 1.4, 0.5, 1);
+    --offset: 6px;
+    --stripe-gap: 6px;
+}
+
+.xy-big canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.xy-big .puck {
+    width: 18px;
+    height: 18px;
+    margin: -9px;
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--fg);
+}
+
+.axis {
+    position: absolute;
+    color: var(--fg-soft);
+    font: 400 10px var(--mono);
+}
+
+.axis.x {
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    text-align: center;
+}
+
+.axis.y {
+    left: 1px;
+    top: 50%;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+}
+
+/* Readout. The tag version looks like the site's TV badge. */
+.readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--h);
+    padding: 0 10px;
+    color: var(--fg-soft);
+    font: 400 12px var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.readout.tag {
+    min-height: 22px;
+    margin: 0 6px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--chosen);
+    color: var(--chosen-fg);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.readout.tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f78154;
+}
+
+.readout.ping {
+    animation: ping 0.7s;
+}
+
+/* Hint pills: round buttons whose label slides out, like the Playground's. */
+.hint-pill {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: var(--h);
+    padding: 0 calc((var(--h) - 16px) / 2);
+    border-radius: 999px;
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.hint-pill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--edge-soft);
+    transition: box-shadow 0.2s;
+}
+
+.hint-pill:hover::after,
+.hint-pill:focus-visible::after {
+    box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+.hint-pill:focus-visible {
+    outline: none;
+}
+
+.hint-pill[aria-pressed="false"] {
+    color: var(--fg-soft);
+}
+
+.hint-label {
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-width 0.3s, opacity 0.3s, margin 0.3s;
+}
+
+.hint-pill:hover .hint-label,
+.hint-pill:focus-visible .hint-label {
+    max-width: 11em;
+    margin-left: 8px;
+    opacity: 1;
+}
+
+/* Popovers, rows inside them and the phone sheet. */
+.popover {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 6;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 200px;
+    padding: 12px;
+    border-radius: min(var(--radius), 22px);
+    --offset: 6px;
+    --stripe-gap: 6px;
+}
+
+.popover.open {
+    display: flex;
+    animation: rise 0.2s ease-out;
+}
+
+.row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 5px 2px;
+}
+
+.row-label {
+    padding-left: 4px;
+    color: var(--fg-soft);
+    font: 400 11px var(--mono);
+}
+
+.row-label::before {
+    content: "// ";
+}
+
+.popover .track,
+.sheet .track {
+    width: 140px;
+}
+
+.sheet .dial {
+    width: 42px;
+    height: 42px;
+}
+
+/* Corners: home link and the built-in buttons. */
+.corner {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.35s;
+}
+
+.top-left {
+    top: 14px;
+    left: 16px;
+}
+
+.top-right {
+    top: 14px;
+    right: 14px;
+}
+
+.home {
+    padding: 0 14px 0 11px;
+    font-size: 13px;
+}
+
+/* Hint, toast. */
+.hint {
+    position: absolute;
+    left: 50%;
+    top: max(16%, 66px);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    color: var(--fg);
+    font-size: clamp(18px, 2.6vw, 28px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.7s;
+}
+
+.hint b {
+    font-weight: 700;
+}
+
+.hint.gone {
+    opacity: 0;
+}
+
+.eyebrow {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--fg-soft);
+    font: 400 12px/1 var(--mono);
+    letter-spacing: 0;
+}
+
+.toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--gap) + var(--h) + 26px);
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+    transition: opacity 0.3s, transform 0.3s;
+    --offset: 3px;
+    --stripe-gap: 4px;
+}
+
+.at-top .toast {
+    top: calc(var(--gap) + var(--h) + 26px);
+    bottom: auto;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Phones: one button opens a sheet with every control. */
+.more {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: none;
+    --h: 44px;
+}
+
+.compact .bar,
+.compact .tuck-button {
+    display: none;
+}
+
+.compact .more {
+    display: inline-flex;
+}
+
+.sheet {
+    position: absolute;
+    left: 14px;
+    right: 12px;
+    bottom: 16px;
+    display: none;
+    flex-direction: column;
+    max-height: calc(100% - 76px);
+    padding: 14px 14px 10px;
+    border-radius: min(var(--radius), 26px);
+    visibility: hidden;
+    transform: translateY(calc(100% + 30px));
+    transition: transform 0.35s cubic-bezier(0.3, 1.1, 0.5, 1), visibility 0s 0.35s;
+    --offset: 6px;
+    --stripe-gap: 6px;
+}
+
+.compact .sheet {
+    display: flex;
+}
+
+.sheet.open {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.35s cubic-bezier(0.3, 1.1, 0.5, 1);
+}
+
+.sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2px 8px 6px;
+}
+
+.sheet-head .eyebrow {
+    margin-bottom: 3px;
+    font-size: 11px;
+}
+
+.sheet-head b {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+}
+
+.sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow: auto;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 2px 2px;
+}
+
+/* Help card. */
+.cover {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    display: none;
+    place-items: center;
+    background: rgb(3 7 18 / 0.42);
+    pointer-events: auto;
+}
+
+.cover.open {
+    display: grid;
+    animation: rise 0.2s;
+}
+
+.card {
+    position: relative;
+    width: min(360px, calc(100% - 44px));
+    padding: 20px 22px;
+    border-radius: min(var(--radius), 26px);
+    --offset: 8px;
+    --stripe-gap: 7px;
+}
+
+.card .eyebrow {
+    margin: 0 0 6px;
+}
+
+.card h3 {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+}
+
+.card h3 b {
+    font-weight: 700;
+}
+
+.card ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+    list-style: none;
+}
+
+kbd {
+    margin-right: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--edge-soft);
+    font: 600 11px var(--mono);
+}
+
+.card .close {
+    width: calc(100% - 4px);
+    margin: 18px 0 0 4px;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+}
+
+.out {
+    animation: shrink 0.2s forwards;
+}
+
+@keyframes pop {
+    40% {
+        transform: scale(1.08);
+    }
+}
+
+@keyframes shake {
+    25% {
+        transform: translateX(-3px);
+    }
+
+    75% {
+        transform: translateX(3px);
+    }
+}
+
+@keyframes ripple {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(2.4);
+    }
+}
+
+@keyframes grow {
+    from {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+}
+
+@keyframes shrink {
+    to {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@keyframes ping {
+    30% {
+        transform: scale(1.08);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
