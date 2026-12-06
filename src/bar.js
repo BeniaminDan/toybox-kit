@@ -17,6 +17,7 @@ const TONE_EVERY = 450; // ms between looks at the scene behind the bar
 const TUCK_AFTER = 1800; // ms before a tucked bar folds away
 const NEAR = 70; // px around a tucked bar that bring it back
 const FIT_SLACK = 8; // px; the striped shadow makes the bar look a little bigger than it is
+const HINT_MOVE = 160; // px of pointer movement over the toy that count as "got it"
 const LABELLED = ["choice", "swatches", "readout", "colour"];
 
 const isButton = (item) => item.type === "action" || item.type === "hold";
@@ -72,6 +73,8 @@ export function createToybar(host, options = {}) {
     let toastTimer = 0;
     let busy = 0;
     let pointerOver = false;
+    let lastMove = null;
+    let moved = 0;
     let barHovered = false;
     let hintGone = false;
     let sheetOpen = false;
@@ -519,7 +522,19 @@ export function createToybar(host, options = {}) {
     });
     listen(stylesheet, "error", () => (root.style.visibility = ""));
 
+    function hideHint() {
+        if (!config.hint || hintGone) return;
+        hintGone = true;
+        ui.hint.classList.add("gone");
+    }
+
     listen(host, "pointermove", (event) => {
+        // Toys played by moving never get a tap, so moving around a bit also hides the hint.
+        if (!event.composedPath().includes(shell)) {
+            if (lastMove) moved += Math.hypot(event.clientX - lastMove.x, event.clientY - lastMove.y);
+            lastMove = { x: event.clientX, y: event.clientY };
+            if (moved > HINT_MOVE) hideHint();
+        }
         if (config.style === "tuck") {
             if (nearBar(event)) wake();
         } else if (config.autoHide) wake();
@@ -544,10 +559,7 @@ export function createToybar(host, options = {}) {
     listen(host, "pointerdown", (event) => {
         const path = event.composedPath();
         if (!path.includes(shell)) {
-            if (config.hint && !hintGone) {
-                hintGone = true;
-                ui.hint.classList.add("gone");
-            }
+            hideHint();
             closePopovers();
         } else if (!popovers.some((p) => path.includes(p) || path.includes(p.anchor))) {
             closePopovers();
