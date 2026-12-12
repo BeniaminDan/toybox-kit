@@ -1,13 +1,19 @@
+import { makeHome, makeSystemButtons, showSound } from "./corners.js";
 import { controlFor } from "./controls/registry.js";
 import { el, escapeHtml } from "./dom.js";
 import { loadFont } from "./font.js";
+import { createFullscreen } from "./fullscreen.js";
 import { helpCard } from "./help.js";
+import { hintHtml, makeHint } from "./hint.js";
 import { icon } from "./icons.js";
 import { keyAction } from "./keyboard.js";
+import { overflows } from "./layout.js";
 import { flatItems, normalise, ROUNDNESS, SIZES } from "./options.js";
+import { savePicture } from "./picture.js";
 import { popoverSpot } from "./popover.js";
 import { createSampler } from "./sampler.js";
 import { shareUrl } from "./share.js";
+import { isButton, makeSheet } from "./sheet.js";
 import { createTicker } from "./sound.js";
 import { hasValue, isValid, readSaved, startValue, worthSaving, writeSaved } from "./state.js";
 import { accentFixes, isLightScene } from "./tone.js";
@@ -16,25 +22,14 @@ const STYLESHEET = new URL("./toybar.css", import.meta.url);
 const TONE_EVERY = 450; // ms between looks at the scene behind the bar
 const TUCK_AFTER = 1800; // ms before a tucked bar folds away
 const NEAR = 70; // px around a tucked bar that bring it back
-const FIT_SLACK = 8; // px; the striped shadow makes the bar look a little bigger than it is
 const HINT_MOVE = 160; // px of pointer movement over the toy that count as "got it"
 const LABELLED = ["choice", "swatches", "readout", "colour"];
-
-const isButton = (item) => item.type === "action" || item.type === "hold";
 
 function storage() {
     try {
         return window.localStorage;
     } catch {
         return null;
-    }
-}
-
-function isFramed() {
-    try {
-        return window.self !== window.top;
-    } catch {
-        return true;
     }
 }
 
@@ -61,15 +56,16 @@ export function createToybar(host, options = {}) {
     const state = {};
     const views = new Map();
     const known = new Map();
-    let refitting = 0; // the pending frame for a layout check
     const ticker = createTicker();
     const sampler = createSampler();
+    const fullscreen = createFullscreen(host);
     const stop = new AbortController();
 
     let ui = {};
     let zones = [];
     let popovers = [];
     let cleanups = [];
+    let refitting = 0;
     let idleTimer = 0;
     let toastTimer = 0;
     let busy = 0;
@@ -81,7 +77,7 @@ export function createToybar(host, options = {}) {
     let sheetOpen = false;
     let visible = true;
     let picking = null;
-    let fallbackStyle = null; // set while full screen is faked with CSS
+    let picture = null;
 
     const items = () => flatItems(config.items);
     const listen = (target, type, handler, extra = {}) => target.addEventListener(type, handler, { signal: stop.signal, ...extra });
@@ -124,15 +120,13 @@ export function createToybar(host, options = {}) {
         wake();
     }
 
-    function toast(text) {
+    function toast(text, stay = 1700) {
         if (!ui.toast) return;
         ui.toast.textContent = text;
         ui.toast.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 1700);
+        toastTimer = setTimeout(() => ui.toast.classList.remove("show"), stay);
     }
-
-    // Popovers: menus and the colour panel.
 
     function closePopovers(except) {
         for (const popover of popovers) {
@@ -172,6 +166,11 @@ export function createToybar(host, options = {}) {
         toast("Tap the scene to pick a colour");
     }
 
+    function stopPicking() {
+        picking = null;
+        host.style.cursor = "";
+    }
+
     function controlApi(item, where) {
         return {
             where,
@@ -196,8 +195,6 @@ export function createToybar(host, options = {}) {
             onCleanup: (fn) => cleanups.push(fn),
         };
     }
-
-    // Building the pieces.
 
     function addMenu(item, into) {
         const button = el("button", "pill", { type: "button", "aria-expanded": "false", "aria-haspopup": "true", part: "menu" });
@@ -228,7 +225,7 @@ export function createToybar(host, options = {}) {
                 if (where === "bar") into.append(el("span", "sep"));
                 continue;
             }
-            if (where === "sheet" && isButton(item)) continue; // they go in one row at the end
+            if (where === "sheet" && isButton(item)) continue;
             if (item.type === "menu") {
                 if (where === "bar") addMenu(item, into);
                 else build(item.items, into, where);
@@ -254,49 +251,10 @@ export function createToybar(host, options = {}) {
         }
     }
 
-    function makeHome() {
-        const { home } = config;
-        if (!config.system.includes("home") || (home.hideWhenFramed && isFramed())) return null;
-        const corner = el("div", "corner top-left");
-        const link = el("a", "pattern-button home", { href: home.href, target: "_top", part: "home" });
-        link.innerHTML = icon("home") + `<span>${escapeHtml(home.label)}</span>`;
-        if (home.onClick) link.addEventListener("click", home.onClick);
-        corner.append(link);
-        return corner;
-    }
-
-    function hintPill(name, label, onClick, system = "") {
-        const button = el("button", "hint-pill", { type: "button", "aria-label": label });
-        if (system) button.dataset.system = system;
-        button.innerHTML = icon(name) + `<span class="hint-label">${escapeHtml(label)}</span>`;
-        button.addEventListener("click", onClick);
-        return button;
-    }
-
-    function makeSystemButtons() {
-        const { system } = config;
-        const corner = el("div", "corner top-right", { part: "system" });
-        if (system.includes("share")) corner.append(hintPill("share", "Copy a link to this setup", share));
-        if (system.includes("sound")) {
-            if (typeof state.sound !== "boolean") state.sound = typeof saved.sound === "boolean" ? saved.sound : config.soundOn;
-            const button = hintPill("soundOn", "Sound", toggleSound, "sound");
-            corner.append(button);
-            showSound(button);
-        }
-        if (system.includes("help")) corner.append(hintPill("help", "How to play", openHelp, "help"));
-        if (system.includes("fullscreen")) corner.append(hintPill("fullscreen", "Full screen", toggleFullscreen, "fullscreen"));
-        return corner.childElementCount ? corner : null;
-    }
-
-    function showSound(button) {
-        button.innerHTML = icon(state.sound ? "soundOn" : "soundOff") + `<span class="hint-label">${state.sound ? "Sound on" : "Sound off"}</span>`;
-        button.setAttribute("aria-pressed", String(state.sound));
-    }
-
     function toggleSound() {
         state.sound = !state.sound;
         const button = root.querySelector('[data-system="sound"]');
-        if (button) showSound(button);
+        if (button) showSound(button, state.sound);
         emit("change", "sound", state.sound, { ...state });
         emit("sound", state.sound);
         toast(state.sound ? "Sound on" : "Sound off");
@@ -313,23 +271,32 @@ export function createToybar(host, options = {}) {
         }
     }
 
-    async function toggleFullscreen() {
-        if (document.fullscreenElement === host) {
-            document.exitFullscreen?.();
-            return;
-        }
-        if (fallbackStyle !== null) {
-            host.style.cssText = fallbackStyle;
-            fallbackStyle = null;
-            return;
-        }
-        try {
-            await host.requestFullscreen();
-        } catch {
-            // Phones without the full screen API: cover the page instead.
-            fallbackStyle = host.style.cssText;
-            host.style.cssText += ";position:fixed;inset:0;z-index:2147483000;width:auto;height:auto;max-width:none;aspect-ratio:auto;border-radius:0";
-        }
+    // One picture at a time; a second press while saving gets the same one.
+    function capture(options = {}) {
+        if (picture) return picture;
+        closePopovers();
+        markBusy(true);
+        toast("Saving a picture", 60_000);
+        const onProgress = (share) => {
+            toast(`Saving a picture ${Math.round(share * 100)}%`, 60_000);
+            options.onProgress?.(share);
+        };
+        picture = savePicture(options.canvas ?? config.backdrop, config.name, { ...options, onProgress })
+            .then((result) => {
+                toast(result.warnings.length ? "Picture saved. Some parts may be no sharper than the screen." : "Picture saved", 2600);
+                emit("capture", result);
+                return result;
+            })
+            .catch((error) => {
+                console.error(error);
+                toast("Couldn't save the picture");
+                throw error;
+            })
+            .finally(() => {
+                picture = null;
+                markBusy(false);
+            });
+        return picture;
     }
 
     function openHelp() {
@@ -344,23 +311,23 @@ export function createToybar(host, options = {}) {
         wake();
     }
 
-    function hintHtml(text) {
-        if (!text) return "";
-        const eyebrow = config.name ? `<span class="eyebrow">// ${escapeHtml(config.name.toLowerCase())}</span>` : "";
-        return eyebrow + escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-    }
-
-    function makeHint() {
-        const hint = el("p", "hint", { part: "hint" });
-        hint.innerHTML = hintHtml(config.hint);
-        hint.classList.toggle("gone", !config.hint || hintGone);
-        return hint;
+    function hideHint() {
+        if (!config.hint || hintGone) return;
+        hintGone = true;
+        ui.hint.classList.add("gone");
     }
 
     function makeTuckButton() {
         const button = el("button", "hint-pill tuck-button", { type: "button", "aria-label": "Show controls" });
         button.innerHTML = icon("sliders") + '<span class="hint-label">Controls</span>';
         for (const type of ["click", "pointerenter", "focus"]) button.addEventListener(type, wake);
+        return button;
+    }
+
+    function makeMoreButton() {
+        const button = el("button", "hint-pill more", { type: "button", "aria-label": "Controls", "aria-expanded": "false" });
+        button.innerHTML = icon("sliders", 18) + '<span class="hint-label">Controls</span>';
+        button.addEventListener("click", () => setSheet(true));
         return button;
     }
 
@@ -376,27 +343,6 @@ export function createToybar(host, options = {}) {
             wake();
         });
         return bar;
-    }
-
-    function makeSheet(moreButton) {
-        const sheet = el("div", "sheet panel", { role: "dialog", "aria-label": `${config.name || "Toy"} controls` });
-        sheet.innerHTML = `<div class="sheet-head">
-            <div><span class="eyebrow">// controls</span><b>${escapeHtml(config.name || "Toy")}</b></div>
-            <button class="icon-button" type="button" aria-label="Close">${icon("close")}</button>
-        </div><div class="sheet-body"></div>`;
-        const body = sheet.querySelector(".sheet-body");
-        build(config.items, body, "sheet");
-        const buttons = items().filter(isButton);
-        if (buttons.length) {
-            const group = el("div", "buttons");
-            build(buttons, group, "bar");
-            body.append(group);
-        }
-        sheet.querySelector(".sheet-head button").addEventListener("click", () => {
-            setSheet(false);
-            moreButton.focus({ preventScroll: true });
-        });
-        return sheet;
     }
 
     function setSheet(open) {
@@ -430,19 +376,25 @@ export function createToybar(host, options = {}) {
         root.className = `root at-${config.position} layout-${config.style}${config.stripes ? "" : " flat"}`;
         applyTokens();
 
-        const more = el("button", "hint-pill more", { type: "button", "aria-label": "Controls", "aria-expanded": "false" });
-        more.innerHTML = icon("sliders", 18) + '<span class="hint-label">Controls</span>';
-        more.addEventListener("click", () => setSheet(true));
+        if (config.system.includes("sound") && typeof state.sound !== "boolean") {
+            state.sound = typeof saved.sound === "boolean" ? saved.sound : config.soundOn;
+        }
+        const more = makeMoreButton();
+        const closeSheet = () => {
+            setSheet(false);
+            more.focus({ preventScroll: true });
+        };
+        const actions = { share, capture: () => capture().catch(() => {}), sound: toggleSound, help: openHelp, fullscreen: fullscreen.toggle };
 
         ui = {
             bar: makeBar(),
-            home: makeHome(),
-            system: makeSystemButtons(),
+            home: makeHome(config),
+            system: makeSystemButtons(config.system, actions, state.sound),
             tuck: config.style === "tuck" ? makeTuckButton() : null,
-            hint: makeHint(),
+            hint: makeHint(config.name, config.hint, hintGone),
             toast: el("div", "toast panel", { role: "status" }),
             more,
-            sheet: makeSheet(more),
+            sheet: makeSheet(config.name, config.items, items().filter(isButton), build, closeSheet),
             cover: helpCard(config, items(), closeHelp),
             overlay: el("div", "overlay"),
         };
@@ -459,17 +411,11 @@ export function createToybar(host, options = {}) {
         refitting = requestAnimationFrame(fit);
     }
 
-    // Layout: a bar while it fits, one button and a sheet when it doesn't.
+    // A bar while it fits, one button and a sheet when it doesn't.
     function fit() {
         if (!ui.bar) return;
-        const box = host.getBoundingClientRect();
         root.classList.remove("compact");
-        const vertical = config.position === "left" || config.position === "right";
-        const spansSide = config.style === "edge";
-        const overflows = vertical
-            ? ui.bar.scrollHeight > ui.bar.clientHeight + FIT_SLACK || (!spansSide && ui.bar.scrollHeight > box.height - 20)
-            : ui.bar.scrollWidth > ui.bar.clientWidth + FIT_SLACK || (!spansSide && ui.bar.scrollWidth > box.width - 20);
-        const compact = config.layout === "sheet" || (config.layout === "auto" && overflows);
+        const compact = config.layout === "sheet" || (config.layout === "auto" && overflows(ui.bar, host.getBoundingClientRect(), config));
         root.classList.toggle("compact", compact);
         if (!compact && sheetOpen) setSheet(false);
     }
@@ -521,7 +467,15 @@ export function createToybar(host, options = {}) {
         return event.clientX > box.left - NEAR && event.clientX < box.right + NEAR && event.clientY > box.top - NEAR && event.clientY < box.bottom + NEAR;
     }
 
-    // Events on the toy and the page. All removed by destroy().
+    function onEscape() {
+        if (picking) {
+            stopPicking();
+            toast("Cancelled");
+        } else if (ui.cover.classList.contains("open")) closeHelp();
+        else if (popovers.some((p) => p.classList.contains("open"))) closePopovers();
+        else if (sheetOpen) setSheet(false);
+        else if (fullscreen.faked) fullscreen.toggle();
+    }
 
     listen(stylesheet, "load", () => {
         root.style.visibility = "";
@@ -529,12 +483,6 @@ export function createToybar(host, options = {}) {
         updateTone();
     });
     listen(stylesheet, "error", () => (root.style.visibility = ""));
-
-    function hideHint() {
-        if (!config.hint || hintGone) return;
-        hintGone = true;
-        ui.hint.classList.add("gone");
-    }
 
     listen(host, "pointermove", (event) => {
         // Toys played by moving never get a tap, so moving around a bit also hides the hint.
@@ -557,8 +505,7 @@ export function createToybar(host, options = {}) {
             event.preventDefault();
             const hex = sampler.colourAt(config.backdrop, event.clientX, event.clientY);
             const done = picking;
-            picking = null;
-            host.style.cursor = "";
+            stopPicking();
             if (hex) done(hex);
         },
         { capture: true },
@@ -583,18 +530,7 @@ export function createToybar(host, options = {}) {
         const focused = Boolean(shadow.activeElement);
         if ((!pointerOver && !focused && !wholePage) || event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.composedPath()[0]?.closest?.("input, textarea, select, [contenteditable]")) return;
-
-        if (event.key === "Escape") {
-            if (picking) {
-                picking = null;
-                host.style.cursor = "";
-                toast("Cancelled");
-            } else if (ui.cover.classList.contains("open")) closeHelp();
-            else if (popovers.some((p) => p.classList.contains("open"))) closePopovers();
-            else if (sheetOpen) setSheet(false);
-            else if (fallbackStyle !== null) toggleFullscreen();
-            return;
-        }
+        if (event.key === "Escape") return onEscape();
         // A focused control handles its own keys.
         if (focused && /^(Arrow|Home|End|Page|Tab| |Enter)/.test(event.key)) return;
 
@@ -650,7 +586,7 @@ export function createToybar(host, options = {}) {
         hint(text) {
             config.hint = text;
             hintGone = !text;
-            ui.hint.innerHTML = hintHtml(text);
+            ui.hint.innerHTML = hintHtml(config.name, text);
             ui.hint.classList.toggle("gone", !text);
             return api;
         },
@@ -658,6 +594,7 @@ export function createToybar(host, options = {}) {
             toast(text);
             return api;
         },
+        capture,
         update(changes) {
             config = normalise({ ...config, ...changes, theme: { ...config.theme, ...changes.theme } });
             render();
@@ -671,7 +608,7 @@ export function createToybar(host, options = {}) {
             clearTimeout(idleTimer);
             clearTimeout(toastTimer);
             for (const fn of cleanups) fn();
-            if (fallbackStyle !== null) host.style.cssText = fallbackStyle;
+            fullscreen.restore();
             host.style.cursor = "";
             shell.remove();
         },

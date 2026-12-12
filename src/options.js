@@ -17,7 +17,7 @@ const DEFAULTS = {
     autoHide: 0,
     remember: false,
     readAddress: false,
-    system: ["home", "sound", "help", "fullscreen"],
+    system: ["home", "capture", "sound", "help", "fullscreen"],
     soundOn: false,
     items: [],
 };
