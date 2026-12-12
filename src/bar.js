@@ -2,7 +2,7 @@ import { makeHome, makeSystemButtons, showSound } from "./corners.js";
 import { controlFor } from "./controls/registry.js";
 import { el, escapeHtml } from "./dom.js";
 import { loadFont } from "./font.js";
-import { createFullscreen } from "./fullscreen.js";
+import { createFullscreen } from "./full-screen.js";
 import { helpCard } from "./help.js";
 import { hintHtml, makeHint } from "./hint.js";
 import { icon } from "./icons.js";
