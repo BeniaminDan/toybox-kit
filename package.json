@@ -32,7 +32,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0",
+    "canvas-hires": "^0.1.1",
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.15.0"
   }
