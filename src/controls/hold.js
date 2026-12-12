@@ -4,10 +4,11 @@ const HOLD_FOR = 850; // ms
 
 // For things that can't be undone, like Clear: stripes fill it while held.
 export function hold(item, api) {
-    const verb = String(item.label).toLowerCase();
-    const button = el("button", "pill hold", { type: "button", part: "hold", "aria-label": `Hold to ${verb}` });
-    button.title = `Press and hold to ${verb}`;
-    button.innerHTML = `<i class="fill"></i><span>${escapeHtml(item.label)}</span>`;
+    const label = item.label ?? "Hold";
+    const verb = item.label ? ` to ${item.label.toLowerCase()}` : "";
+    const button = el("button", "pill hold", { type: "button", part: "hold", "aria-label": `Press and hold${verb}` });
+    button.title = `Press and hold${verb}`;
+    button.innerHTML = `<i class="fill"></i><span>${escapeHtml(label)}</span>`;
     const fill = button.firstChild;
     const duration = item.duration ?? HOLD_FOR;
 

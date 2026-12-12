@@ -65,5 +65,5 @@ export function normalise(options = {}) {
 
 // Menus only group controls; most code wants the controls themselves.
 export function flatItems(items) {
-    return items.flatMap((item) => (item.type === "menu" ? flatItems(item.items) : [item]));
+    return (items ?? []).flatMap((item) => (item.type === "menu" ? flatItems(item.items) : [item]));
 }

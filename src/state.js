@@ -2,7 +2,7 @@ import { isHex } from "./colour.js";
 
 const NUMBERS = ["slider", "knob", "stepper"];
 
-const optionValue = (option) => option.value ?? option;
+const optionValue = (option) => option?.value ?? option;
 
 // The picks of a choice or swatches item.
 export const optionsOf = (item) => (item.type === "swatches" ? item.colours : item.options) ?? [];
@@ -18,9 +18,9 @@ export function defaultValue(item) {
     if (NUMBERS.includes(item.type)) return minOf(item);
     switch (item.type) {
         case "choice":
-            return optionValue(item.options[0]);
+            return optionValue(optionsOf(item)[0]);
         case "swatches":
-            return optionValue(item.colours[0]);
+            return optionValue(optionsOf(item)[0]);
         case "toggle":
             return false;
         case "colour":
@@ -38,9 +38,9 @@ export function isValid(item, value) {
     }
     switch (item.type) {
         case "choice":
-            return item.options.some((option) => optionValue(option) === value);
+            return optionsOf(item).some((option) => optionValue(option) === value);
         case "swatches":
-            return item.colours.some((entry) => optionValue(entry) === value);
+            return optionsOf(item).some((entry) => optionValue(entry) === value);
         case "toggle":
             return typeof value === "boolean";
         case "colour":
@@ -52,12 +52,15 @@ export function isValid(item, value) {
     }
 }
 
+// Number("") is 0, so an empty value in a link would pass as a real one.
+const toNumber = (text) => (text.trim() === "" ? NaN : Number(text));
+
 // Values in a link are text; turn them back into what the item holds.
 export function fromText(item, text) {
-    if (NUMBERS.includes(item.type)) return Number(text);
+    if (NUMBERS.includes(item.type)) return toNumber(text);
     if (item.type === "toggle") return text === "true" || text === "1";
-    if (item.type === "xy") return text.split(",").map(Number);
-    if (item.type === "choice" && typeof optionValue(item.options[0]) === "number") return Number(text);
+    if (item.type === "xy") return text.split(",").map(toNumber);
+    if (item.type === "choice" && typeof optionValue(optionsOf(item)[0]) === "number") return toNumber(text);
     return text;
 }
 
@@ -67,26 +70,25 @@ export function toText(value) {
 
 // A link beats what was saved, and anything broken falls back to the default.
 export function startValue(item, saved, address) {
-    if (address[item.id] !== undefined) {
+    if (Object.hasOwn(address, item.id)) {
         const fromLink = fromText(item, address[item.id]);
         if (isValid(item, fromLink)) return fromLink;
     }
-    if (isValid(item, saved[item.id])) return saved[item.id];
+    if (Object.hasOwn(saved, item.id) && isValid(item, saved[item.id])) return saved[item.id];
     return defaultValue(item);
 }
 
 export function worthSaving(items, state) {
-    const values = {};
-    for (const item of items) {
-        if (hasValue(item) && item.type !== "readout" && item.remember !== false) values[item.id] = state[item.id];
-    }
+    const kept = items.filter((item) => hasValue(item) && item.type !== "readout" && item.remember !== false);
+    const values = Object.fromEntries(kept.map((item) => [item.id, state[item.id]]));
     if (typeof state.sound === "boolean") values.sound = state.sound;
     return values;
 }
 
 export function readSaved(storage, key) {
     try {
-        return JSON.parse(storage?.getItem(key) ?? "{}") ?? {};
+        const values = JSON.parse(storage?.getItem(key) ?? "{}");
+        return values && typeof values === "object" && !Array.isArray(values) ? values : {};
     } catch {
         return {};
     }

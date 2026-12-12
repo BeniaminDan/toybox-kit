@@ -7,7 +7,7 @@ export function helpCard(config, items, onClose) {
     const keys = keyHints(items, config.system).map(
         ({ keys, range, text }) => `<li>${keys.map((k) => `<kbd>${escapeHtml(k)}</kbd>`).join(range ? "–" : " / ")} ${escapeHtml(text)}</li>`,
     );
-    const holds = items.filter((item) => item.type === "hold").map((item) => `<li>Press and hold <b>${escapeHtml(item.label)}</b></li>`);
+    const holds = items.filter((item) => item.type === "hold").map((item) => `<li>Press and hold <b>${escapeHtml(item.label ?? "Hold")}</b></li>`);
     const eyebrow = config.name ? `<p class="eyebrow">// ${escapeHtml(config.name.toLowerCase())}</p>` : "";
 
     const cover = el("div", "cover");
