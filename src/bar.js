@@ -33,6 +33,12 @@ function storage() {
     }
 }
 
+/**
+ * Adds the bar to `host`, the element the toy plays in.
+ *
+ * @param {HTMLElement} host
+ * @param {import("./options.js").ToybarOptions} [options]
+ */
 export function createToybar(host, options = {}) {
     let config = normalise(options);
     loadFont();
