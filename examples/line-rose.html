@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Line rose · toybox kit</title>
+    <link rel="stylesheet" href="examples.css">
+</head>
+<body>
+    <div class="stage"><canvas aria-label="A rose drawn from spinning hairlines"></canvas></div>
+    <script type="module">
+        import { createToybar } from "../src/index.js";
+
+        // Dozens of hairline curves. On screen they blur into a ribbon; in a picture every line is apart.
+        const PALETTES = {
+            ember: { back: "#10161f", lines: ["#ffb25b", "#ff5d3a", "#ffe7b0"], blend: "lighter" },
+            sea: { back: "#071320", lines: ["#5ad1ff", "#7b7bff", "#d6fbff"], blend: "lighter" },
+            paper: { back: "#f5efe3", lines: ["#1d1a16", "#d2502d", "#6d6457"], blend: "multiply" },
+        };
+
+        const stage = document.querySelector(".stage");
+        const canvas = stage.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const ratio = Math.min(2, devicePixelRatio || 1);
+        let width = 0;
+        let height = 0;
+        let time = 0;
+
+        const bar = createToybar(stage, {
+            name: "Line rose",
+            hint: "Turn **Petals** to grow a new rose",
+            help: ["Every line is drawn again in a saved picture, so it stays a hairline at 8K."],
+            backdrop: canvas,
+            style: "pills",
+            readAddress: true,
+            system: ["capture", "help", "fullscreen", "share"],
+            items: [
+                { type: "knob", id: "petals", label: "Petals", value: 7, min: 3, max: 13, step: 1, detents: true },
+                { type: "slider", id: "lines", label: "Lines", value: 48, min: 8, max: 96, step: 1 },
+                { type: "knob", id: "spin", label: "Spin", value: 30, min: 0, max: 100 },
+                { type: "sep" },
+                { type: "choice", id: "palette", label: "Colours", value: "ember", options: [
+                    { value: "ember", label: "Ember" },
+                    { value: "sea", label: "Sea" },
+                    { value: "paper", label: "Paper" },
+                ] },
+            ],
+        });
+        window.toy = { bar, canvas };
+
+        function resize() {
+            width = stage.clientWidth;
+            height = stage.clientHeight;
+            canvas.width = Math.round(width * ratio);
+            canvas.height = Math.round(height * ratio);
+        }
+
+        function draw() {
+            const { petals, lines, palette } = bar.state();
+            const look = PALETTES[palette];
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.globalCompositeOperation = "source-over";
+            ctx.fillStyle = look.back;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalCompositeOperation = look.blend;
+            ctx.translate(width / 2, height / 2);
+            ctx.lineWidth = 0.6;
+
+            const radius = Math.min(width, height) * 0.44;
+            const steps = 720;
+            for (let line = 0; line < lines; line++) {
+                const share = line / lines;
+                const phase = share * Math.PI * 2;
+                ctx.strokeStyle = look.lines[line % look.lines.length];
+                ctx.globalAlpha = 0.35 + 0.5 * Math.sin(phase + time) ** 2;
+                ctx.beginPath();
+                for (let i = 0; i <= steps; i++) {
+                    const angle = (i / steps) * Math.PI * 2;
+                    const r = radius * (0.42 + 0.28 * Math.sin(petals * angle + time + phase) + 0.18 * share);
+                    ctx.lineTo(r * Math.cos(angle + share * 0.9), r * Math.sin(angle + share * 0.9));
+                }
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        new ResizeObserver(resize).observe(stage);
+        let last = performance.now();
+        requestAnimationFrame(function loop(now) {
+            time += (Math.min(0.05, (now - last) / 1000) * bar.get("spin")) / 60;
+            last = now;
+            draw();
+            requestAnimationFrame(loop);
+        });
+    </script>
+</body>
+</html>
