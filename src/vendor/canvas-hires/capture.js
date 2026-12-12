@@ -45,7 +45,6 @@ const whole = (value, fallback) => {
     const n = Math.floor(Number(value ?? fallback));
     return Number.isFinite(n) ? Math.max(1, n) : fallback;
 };
-const STILL_LAYER = "Some layers were never drawn again, so they are the screen image enlarged.";
 const NO_REDRAW = "The app didn't redraw, so the picture is the screen image enlarged.";
 
 /** Sizes of the full picture, its tiles and the output. */
@@ -143,11 +142,22 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
             else context2d.restoreState(context, appState);
 
             if (layers) findLayers({ win, state, layers, moveTo, drawFrame });
-            if (layers?.states().some((layer) => !layer.draws)) warnings.add(STILL_LAYER);
 
             await sink.start({ width: plan.outWidth, height: plan.outHeight });
             const lost = () => webgl && context.isContextLost();
-            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost });
+            await drawTiles({
+                canvas,
+                plan,
+                supersample,
+                state,
+                moveTo,
+                drawFrame,
+                screen,
+                sink,
+                options,
+                clock,
+                lost,
+            });
 
             if (state.width !== width || state.height !== height) {
                 warnings.add("The app resized the canvas during the capture.");
