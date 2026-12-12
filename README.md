@@ -4,6 +4,8 @@
 
 The shared toolbar for the toys at [beniamindan.com/playground](https://beniamindan.com/playground).
 
+**[Documentation and live examples](https://beniamindan.github.io/toybox-kit/)**
+
 </div>
 
 Every toy gets the same bar in the same look as the site: round pills, the striped shadow, Sora and little `//` labels. A toy lists its controls and listens for changes. The kit does the rest: the layout, the phone sheet, the help card, sound on and off, full screen, share links and remembering choices.
@@ -126,9 +128,10 @@ registerControl("dice", (item, api) => {
 You need [Node.js](https://nodejs.org). No build step. canvas-hires is copied into `src/vendor/`, so toys need nothing else.
 
 ```sh
-npm start        # then open http://localhost:3000/demo/
+npm start          # then open http://localhost:3000/examples/
 npm test
-npm run vendor   # copy canvas-hires into src/vendor after updating it
+npm run docs:dev   # the documentation site
+npm run vendor     # copy canvas-hires into src/vendor after updating it
 ```
 
 `/stress/` is a page that tries hard to break the bar and the pictures: hostile labels, broken links and saved values, endless updates, lost WebGL contexts, pictures cut off halfway. Run it after any change.

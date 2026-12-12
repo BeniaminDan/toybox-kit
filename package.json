@@ -11,10 +11,14 @@
   "scripts": {
     "start": "npx serve .",
     "test": "node --test",
-    "vendor": "node scripts/vendor.js"
+    "vendor": "node scripts/vendor.js",
+    "docs:dev": "node scripts/copy-to-docs.js && vitepress dev docs",
+    "docs:build": "node scripts/copy-to-docs.js && vitepress build docs"
   },
   "license": "MIT",
   "devDependencies": {
-    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0"
+    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-llms": "^1.15.0"
   }
 }

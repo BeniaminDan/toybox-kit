@@ -1,0 +1,139 @@
+/* Warm paper, dark ink, one red. Serif for reading, mono for labels. */
+:root {
+    --paper: #f5efe3;
+    --card: #fffaf1;
+    --ink: #1d1a16;
+    --soft: #6d6457;
+    --line: #e3d8c4;
+    --accent: #d2502d;
+    --night: #10161f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --vp-font-family-base: var(--serif);
+    --vp-font-family-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    --vp-c-bg: var(--paper);
+    --vp-c-bg-alt: var(--paper);
+    --vp-c-bg-elv: var(--card);
+    --vp-c-bg-soft: #efe6d4;
+    --vp-c-text-1: var(--ink);
+    --vp-c-text-2: #3e3830;
+    --vp-c-text-3: var(--soft);
+    --vp-c-divider: var(--line);
+    --vp-c-gutter: var(--line);
+    --vp-c-border: var(--line);
+    --vp-c-brand-1: var(--accent);
+    --vp-c-brand-2: #b8401f;
+    --vp-c-brand-3: var(--accent);
+    --vp-c-brand-soft: #f6dfd3;
+    --vp-code-block-bg: #fbf6ec;
+    --vp-code-color: var(--ink);
+    --vp-code-bg: #efe6d4;
+    --vp-sidebar-bg-color: var(--paper);
+    --vp-nav-bg-color: var(--paper);
+    --vp-local-search-bg: var(--card);
+    --vp-button-brand-bg: var(--accent);
+    --vp-button-brand-hover-bg: #b8401f;
+}
+
+.VPNavBar,
+.VPNavBar.has-sidebar .content-body,
+.VPLocalNav {
+    background: var(--paper) !important;
+}
+
+.VPNavBar .title {
+    font-weight: 600;
+    font-size: 18px;
+}
+
+.vp-doc h1 {
+    font-size: 44px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+}
+
+.vp-doc h2 {
+    font-size: 28px;
+    letter-spacing: -0.01em;
+    border-top-color: var(--line);
+}
+
+.vp-doc h3 {
+    font-size: 21px;
+}
+
+.vp-doc p,
+.vp-doc li {
+    font-size: 17px;
+    line-height: 1.65;
+}
+
+.vp-doc a {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+.vp-doc a:hover {
+    color: var(--accent);
+}
+
+.vp-doc table {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--card);
+}
+
+.vp-doc th {
+    background: #f1e7d5;
+    font-family: var(--vp-font-family-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--soft);
+}
+
+.vp-doc tr,
+.vp-doc th,
+.vp-doc td {
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: transparent !important;
+}
+
+.vp-doc tr:first-child th {
+    border-top: 0;
+}
+
+.vp-doc div[class*="language-"] {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.vp-doc :not(pre) > code {
+    font-size: 0.86em;
+    border-radius: 6px;
+}
+
+.vp-doc .custom-block {
+    border-radius: 14px;
+}
+
+.VPSidebarItem .text {
+    font-size: 15px;
+}
+
+.VPSidebarItem.is-active > .item .text {
+    color: var(--accent);
+}
+
+.VPDocFooter .edit-link-button,
+.VPLastUpdated {
+    font-family: var(--vp-font-family-mono);
+    font-size: 12px;
+}
