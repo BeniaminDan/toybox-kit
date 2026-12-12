@@ -59,7 +59,7 @@ export function createToybar(host, options = {}) {
     const address = config.readAddress ? Object.fromEntries(new URLSearchParams(location.search)) : {};
 
     const listeners = new Map();
-    const state = {};
+    const state = Object.create(null); // ids like "constructor" are ordinary ids here
     const views = new Map();
     const known = new Map();
     const ticker = createTicker();
@@ -207,7 +207,7 @@ export function createToybar(host, options = {}) {
         button.innerHTML = (item.icon ? icon(item.icon) : "") + (item.label ? `<span>${escapeHtml(item.label)}</span>` : "");
         if (!item.label) button.setAttribute("aria-label", "More");
         const popover = el("div", "popover panel", { role: "group", "aria-label": item.label ?? "More" });
-        build(item.items, popover, "popover");
+        build(item.items ?? [], popover, "popover");
         addPopover(popover);
         button.addEventListener("click", () => togglePopover(button, popover));
         into.append(button);
@@ -234,7 +234,7 @@ export function createToybar(host, options = {}) {
             if (where === "sheet" && isButton(item)) continue;
             if (item.type === "menu") {
                 if (where === "bar") addMenu(item, into);
-                else build(item.items, into, where);
+                else build(item.items ?? [], into, where);
                 continue;
             }
 
@@ -246,7 +246,13 @@ export function createToybar(host, options = {}) {
             if (item.id) known.set(item.id, item);
             if (hasValue(item) && !(item.id in state)) state[item.id] = startValue(item, saved, address);
 
-            const view = make(item, controlApi(item, where));
+            let view;
+            try {
+                view = make(item, controlApi(item, where));
+            } catch (error) {
+                console.error(error);
+                continue;
+            }
             if (item.title) view.el.title = item.title;
             if (hasValue(item)) {
                 if (!views.has(item.id)) views.set(item.id, []);

@@ -7,7 +7,7 @@ export function choice(item, api) {
     const thumb = el("span", "thumb", { part: "thumb" });
     group.append(thumb);
 
-    const buttons = item.options.map((option) => {
+    const buttons = (item.options ?? []).map((option) => {
         const value = option.value ?? option;
         const button = el("button", "pill", { type: "button", part: "choice-option" });
         button.innerHTML = (option.icon ? icon(option.icon) : "") + `<span>${escapeHtml(option.label ?? option)}</span>`;

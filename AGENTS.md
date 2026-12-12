@@ -15,7 +15,8 @@ The shared toolbar for the toybox toys. Plain ES modules, no build step, no runt
 ## Working on the kit
 
 - `npm test` runs the unit tests with `node --test`. Pure logic lives outside `bar.js` so it can be tested without a DOM.
-- `npm start` serves the demo at `/demo/`. Check the bar there on a wide window and on a phone-sized one, where it becomes a sheet.
+- `npm start` serves the demo at `/demo/` and the stress test at `/stress/`. Every case there should pass before a change lands; add a case for each bug fixed.
+- Check the demo on a wide window and on a phone-sized one, where it becomes a sheet.
 - `bar.js` wires things together. New behaviour goes in its own small module.
 - The stylesheet is one file because the bar loads it into its shadow root. Restyle with `::part()` from the toy, not by editing the kit.
 - After updating canvas-hires in `package.json`, run `npm run vendor` and commit `src/vendor/`.

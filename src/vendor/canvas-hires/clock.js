@@ -100,16 +100,15 @@ export function createClock(win) {
         }
     }
 
-    win.Date = class extends RealDate {
-        constructor(...args) {
-            if (args.length) super(...args);
-            else super(epoch + now());
-        }
-
-        static now() {
-            return Math.floor(epoch + now());
-        }
-    };
+    // A function, not a class, so `Date()` without `new` still returns a string.
+    function Date(...args) {
+        if (!new.target) return new RealDate(epoch + now()).toString();
+        return Reflect.construct(RealDate, args.length ? args : [epoch + now()], new.target);
+    }
+    Object.setPrototypeOf(Date, RealDate);
+    Date.prototype = RealDate.prototype;
+    Date.now = () => Math.floor(epoch + now());
+    win.Date = Date;
 
     return {
         now,

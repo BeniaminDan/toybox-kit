@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toybox kit stress test</title>
+    <style>
+        body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #0b1622; color: #dde6ee; }
+        header { padding: 16px 20px; display: flex; gap: 16px; align-items: center; }
+        h1 { font-size: 18px; margin: 0; }
+        #summary { font-weight: 600; }
+        #stage { position: relative; width: 640px; height: 360px; margin: 0 20px; background: #000; overflow: hidden; }
+        table { margin: 16px 20px; border-collapse: collapse; width: calc(100% - 40px); }
+        td { padding: 4px 8px; border-top: 1px solid #1d2b3a; vertical-align: top; }
+        td:first-child { white-space: nowrap; }
+        .pass { color: #7fd48a; } .fail { color: #ff7a7a; } .known { color: #f2c14e; } .run { color: #9ab; }
+        code { font-size: 12px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Toybox kit stress test</h1>
+        <button id="again" type="button">Run again</button>
+        <span id="summary">Running…</span>
+    </header>
+    <div id="stage"></div>
+    <table><tbody id="results"></tbody></table>
+    <script type="module" src="./run.js"></script>
+</body>
+</html>
