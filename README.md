@@ -131,6 +131,8 @@ npm test
 npm run vendor   # copy canvas-hires into src/vendor after updating it
 ```
 
+`/stress/` is a page that tries hard to break the bar and the pictures: hostile labels, broken links and saved values, endless updates, lost WebGL contexts, pictures cut off halfway. Run it after any change.
+
 ## License
 
 [MIT](LICENSE). The Sora font is under the [SIL Open Font License](src/fonts/OFL.txt). canvas-hires is [MIT](src/vendor/canvas-hires/LICENSE).
