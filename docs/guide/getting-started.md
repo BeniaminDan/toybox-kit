@@ -4,11 +4,18 @@ The kit is plain ES modules with no build step. A toy copies `src/` next to itse
 
 ## Install
 
-Install a tagged version, then copy `src/` in when the toy's image is built:
+```sh
+npm install toybox-kit
+```
+
+Or straight from GitHub, the latest release or a tagged one:
 
 ```sh
-npm install github:BeniaminDan/toybox-kit#v0.1.0
+npm install github:BeniaminDan/toybox-kit#semver:^0.2
+npm install github:BeniaminDan/toybox-kit#v0.2.0
 ```
+
+Then copy `src/` in when the toy's image is built:
 
 ```dockerfile
 COPY node_modules/toybox-kit/src/ public/vendor/toybar/

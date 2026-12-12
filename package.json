@@ -1,8 +1,23 @@
 {
   "name": "toybox-kit",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0",
   "description": "The shared toolbar for the toybox toys.",
+  "keywords": [
+    "toolbar",
+    "canvas",
+    "toy",
+    "controls",
+    "generative",
+    "creative-coding",
+    "ui"
+  ],
+  "author": "Beniamin Dan",
+  "homepage": "https://beniamindan.github.io/toybox-kit/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BeniaminDan/toybox-kit.git"
+  },
+  "bugs": "https://github.com/BeniaminDan/toybox-kit/issues",
   "type": "module",
   "exports": "./src/index.js",
   "files": [

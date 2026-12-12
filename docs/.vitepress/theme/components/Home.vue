@@ -33,7 +33,7 @@ const features = [
                     <a class="primary" :href="withBase('/guide/getting-started')">Get started</a>
                     <a class="secondary" :href="withBase('/examples')">See the toys</a>
                 </div>
-                <pre class="install"><code>npm install github:BeniaminDan/toybox-kit</code></pre>
+                <pre class="install"><code>npm install toybox-kit</code></pre>
             </div>
             <div class="live">
                 <iframe :src="withBase('/examples/line-rose.html')" title="Line rose toy" />
