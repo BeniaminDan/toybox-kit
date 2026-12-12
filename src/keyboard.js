@@ -24,6 +24,7 @@ export function keyAction(key, items, system) {
     if (k === "m" && system.includes("sound")) return { kind: "system", name: "sound" };
     if (k === "f" && system.includes("fullscreen")) return { kind: "system", name: "fullscreen" };
     if (k === "?" && system.includes("help")) return { kind: "system", name: "help" };
+    if (k === "p" && system.includes("capture")) return { kind: "system", name: "capture" };
 
     const item = items.find((i) => matches(i, k));
     if (item?.type === "action") return { kind: "fire", id: item.id };
@@ -48,6 +49,7 @@ export function keyHints(items, system) {
     }
     if (system.includes("sound")) hints.push({ keys: ["M"], text: "sound on or off" });
     if (system.includes("fullscreen")) hints.push({ keys: ["F"], text: "full screen" });
+    if (system.includes("capture")) hints.push({ keys: ["P"], text: "save a picture" });
     for (const item of items) {
         if (keysOf(item).length) hints.push({ keys: keysOf(item).map(keyName), text: item.label });
     }

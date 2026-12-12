@@ -7,7 +7,7 @@ test("defaults fill in what a toy leaves out", () => {
     assert.equal(config.style, "frame");
     assert.equal(config.tone, "auto");
     assert.equal(config.stripes, true);
-    assert.deepEqual(config.system, ["home", "sound", "help", "fullscreen"]);
+    assert.deepEqual(config.system, ["home", "capture", "sound", "help", "fullscreen"]);
     assert.equal(config.home.href, "https://beniamindan.com/playground");
 });
 

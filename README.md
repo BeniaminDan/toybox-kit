@@ -10,6 +10,8 @@ Every toy gets the same bar in the same look as the site: round pills, the strip
 
 On a dark scene the bar uses the site's dark-band colours, on a light scene the white ones. It checks what's behind each piece by itself.
 
+The camera button saves a picture of the scene at about 8K, drawn again at that size with [canvas-hires](https://github.com/BeniaminDan/canvas-hires) rather than enlarged.
+
 ## Use it in a toy
 
 Install a tagged version and copy `src/` in next to the toy when its image is built, so the toy still only loads files from its own address:
@@ -21,6 +23,8 @@ npm install github:BeniaminDan/toybox-kit#v0.1.0
 ```dockerfile
 COPY node_modules/toybox-kit/src/ public/vendor/toybar/
 ```
+
+Import the kit before the toy makes its canvas, so pictures can be drawn at full size:
 
 ```js
 import { createToybar } from "./vendor/toybar/index.js";
@@ -74,12 +78,26 @@ Every control can have `id`, `label`, `value`, `key` (a keyboard shortcut) and `
 | `roundness` | `"round"` (default) or `"soft"` |
 | `layout` | `"auto"` (a bar while it fits, a sheet when it doesn't), `"bar"`, `"sheet"` |
 | `autoHide` | Milliseconds before the bar hides while the toy plays. `0` never. |
-| `system` | Any of `"home"`, `"sound"`, `"help"`, `"fullscreen"`, `"share"` |
+| `system` | Any of `"home"`, `"capture"`, `"sound"`, `"help"`, `"fullscreen"`, `"share"` |
 | `theme` | `{ accent, accentInk }` to colour the small details |
 | `remember` | Keep choices between visits. |
 | `readAddress` | Let a link set controls, like `?weather=storm`. |
 
-The bar returned by `createToybar` has `on`, `off`, `get`, `set`, `state`, `hint`, `toast`, `update` and `destroy`.
+## The bar
+
+| Method | What it does |
+| --- | --- |
+| `on(id, fn)`, `off(id, fn)` | Listen to one control, or to `"change"`, `"action"`, `"sound"` and `"capture"`. |
+| `get(id)`, `state()` | Read one value, or a copy of all of them. |
+| `set(id, value)` | Set a value from the toy, like a score. Ignored if it doesn't fit the control. |
+| `hint(text)`, `toast(text)` | Change the hint, or show a short message. |
+| `capture(options)` | Save a picture, as the camera button does. Takes any [canvas-hires option](https://beniamindan.github.io/canvas-hires/api), plus `canvas` and `save: false` to keep the PNG instead of downloading it. Resolves to `{ blob, width, height, warnings }`. |
+| `update(options)` | Change any option and redraw the bar. |
+| `destroy()` | Remove the bar and everything it listens to. |
+
+## Pictures
+
+The picture comes from `backdrop`, or the biggest canvas on the page. Anything the toy draws straight into that canvas comes out sharp. A scene built from canvases the toy sized to the screen, or that feeds on its last frame, comes out at screen sharpness in those parts, and the toast says so.
 
 ## Make it yours
 
@@ -105,13 +123,14 @@ registerControl("dice", (item, api) => {
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org). No build step, no dependencies.
+You need [Node.js](https://nodejs.org). No build step. canvas-hires is copied into `src/vendor/`, so toys need nothing else.
 
 ```sh
-npm start   # then open http://localhost:3000/demo/
+npm start        # then open http://localhost:3000/demo/
 npm test
+npm run vendor   # copy canvas-hires into src/vendor after updating it
 ```
 
 ## License
 
-[MIT](LICENSE). The Sora font is under the [SIL Open Font License](src/fonts/OFL.txt).
+[MIT](LICENSE). The Sora font is under the [SIL Open Font License](src/fonts/OFL.txt). canvas-hires is [MIT](src/vendor/canvas-hires/LICENSE).

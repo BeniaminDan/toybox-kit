@@ -10,7 +10,11 @@
   ],
   "scripts": {
     "start": "npx serve .",
-    "test": "node --test"
+    "test": "node --test",
+    "vendor": "node scripts/vendor.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0"
+  }
 }

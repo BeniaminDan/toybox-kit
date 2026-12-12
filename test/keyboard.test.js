@@ -18,6 +18,8 @@ test("built-in keys only work when the button is there", () => {
     assert.deepEqual(keyAction("M", items, system), { kind: "system", name: "sound" });
     assert.equal(keyAction("m", items, ["help"]), null);
     assert.deepEqual(keyAction("?", items, system), { kind: "system", name: "help" });
+    assert.equal(keyAction("p", items, system), null);
+    assert.deepEqual(keyAction("P", items, ["capture"]), { kind: "system", name: "capture" });
 });
 
 test("a toy's own keys flip toggles and press buttons", () => {

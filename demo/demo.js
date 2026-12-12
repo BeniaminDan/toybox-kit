@@ -23,7 +23,7 @@ const bar = createToybar(stage, {
     backdrop: canvas,
     remember: true,
     readAddress: true,
-    system: ["home", "sound", "help", "fullscreen", "share"],
+    system: ["home", "capture", "sound", "help", "fullscreen", "share"],
     items: [
         { type: "choice", id: "scene", label: "Scene", value: "night", options: [{ value: "night", label: "Night" }, { value: "day", label: "Day" }] },
         { type: "sep" },
