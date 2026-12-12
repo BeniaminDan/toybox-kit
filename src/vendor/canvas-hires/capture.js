@@ -40,6 +40,12 @@ import { pngSink } from "./sinks/png.js";
  */
 
 const BAND_BYTES = 64 << 20;
+
+const whole = (value, fallback) => {
+    const n = Math.floor(Number(value ?? fallback));
+    return Number.isFinite(n) ? Math.max(1, n) : fallback;
+};
+const STILL_LAYER = "Some layers were never drawn again, so they are the screen image enlarged.";
 const NO_REDRAW = "The app didn't redraw, so the picture is the screen image enlarged.";
 
 /** Sizes of the full picture, its tiles and the output. */
@@ -64,20 +70,29 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
         const found = size.contextOf(canvas);
         if (!found) throw new Error("This canvas has no 2D or WebGL context to capture.");
         if (busy) throw new Error("Another capture is still running.");
-        busy = true;
-
-        const { kind, context } = found;
-        const webgl = kind !== "2d";
-        const scale = Math.max(1, Math.floor(options.scale ?? 4));
-        const supersample = Math.max(1, Math.floor(options.supersample ?? 2));
-        const sink = options.sink ?? pngSink();
         const [width, height] = size.realSize(canvas);
-        let tileSize = Math.max(supersample, Math.floor(options.tileSize ?? 2048));
+        if (!width || !height) throw new Error("The canvas has no pixels to capture.");
+
+        busy = true;
+        const wasPaused = clock.paused;
+        try {
+            return await captureFrame(canvas, found, width, height, options);
+        } finally {
+            if (!wasPaused) clock.resume();
+            busy = false;
+        }
+    };
+
+    async function captureFrame(canvas, { kind, context }, width, height, options) {
+        const webgl = kind !== "2d";
+        const scale = whole(options.scale, 4);
+        const supersample = whole(options.supersample, 2);
+        const sink = options.sink ?? pngSink();
+        let tileSize = Math.max(supersample, whole(options.tileSize, 2048));
         if (webgl) tileSize = Math.min(tileSize, contextWebgl.largestTile(context));
         const plan = planTiles({ width, height, scale, supersample, tileSize });
 
         const redraw = options.redraw ?? (() => clock.redraw());
-        const wasPaused = clock.paused;
         clock.pause();
 
         // The picture as it is now: shown on the page meanwhile, and used where the app doesn't redraw.
@@ -128,9 +143,11 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
             else context2d.restoreState(context, appState);
 
             if (layers) findLayers({ win, state, layers, moveTo, drawFrame });
+            if (layers?.states().some((layer) => !layer.draws)) warnings.add(STILL_LAYER);
 
             await sink.start({ width: plan.outWidth, height: plan.outHeight });
-            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock });
+            const lost = () => webgl && context.isContextLost();
+            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost });
 
             if (state.width !== width || state.height !== height) {
                 warnings.add("The app resized the canvas during the capture.");
@@ -149,10 +166,8 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
                 context2d.restoreState(context, appState);
             }
             uncover();
-            if (!wasPaused) clock.resume();
-            busy = false;
         }
-    };
+    }
 }
 
 /**
@@ -174,7 +189,7 @@ function findLayers({ win, state, layers, moveTo, drawFrame }) {
     }
 }
 
-async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock }) {
+async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost }) {
     const { fullWidth, fullHeight, tileWidth, tileHeight } = plan;
     const scratch = new OffscreenCanvas(tileWidth, tileHeight).getContext("2d", { willReadFrequently: true });
     const band = new Uint8ClampedArray(fullWidth * tileHeight * 4);
@@ -189,6 +204,7 @@ async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, 
             const columns = Math.min(tileWidth, fullWidth - x);
             moveTo(x, y);
             drawFrame();
+            if (lost()) throw new Error("The WebGL context was lost during the capture.");
 
             scratch.clearRect(0, 0, tileWidth, tileHeight);
             if (state.draws) {
