@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Harmonograph · toybox kit</title>
+    <link rel="stylesheet" href="examples.css">
+    <style>
+        body {
+            background: #f3ecdd;
+        }
+    </style>
+</head>
+<body>
+    <div class="stage"><canvas aria-label="A pen on two swinging pendulums draws on paper"></canvas></div>
+    <script type="module">
+        import { createToybar } from "../src/index.js";
+
+        // A pen hung between two pendulums. The whole drawing is worked out again each frame,
+        // never kept on the canvas, so a picture can draw it again at any size.
+        const RATIOS = { "2:3": [2, 3], "3:4": [3, 4], "1:2": [1, 2], "4:5": [4, 5], "3:5": [3, 5] };
+        const STEP = 0.015;
+        const POINTS = 42000;
+
+        const stage = document.querySelector(".stage");
+        const canvas = stage.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const ratio = Math.min(2, devicePixelRatio || 1);
+        let width = 0;
+        let height = 0;
+        let drawn = 0;
+        let swing;
+
+        const bar = createToybar(stage, {
+            name: "Harmonograph",
+            hint: "Press **New swing** for another drawing",
+            help: ["Two pendulums move the pen. Their ratio sets the shape, Detune makes it turn, Friction makes it fade."],
+            backdrop: canvas,
+            readAddress: true,
+            system: ["capture", "help", "fullscreen", "share"],
+            items: [
+                { type: "choice", id: "ratio", label: "Ratio", value: "2:3", options: Object.keys(RATIOS) },
+                { type: "knob", id: "detune", label: "Detune", value: 12, min: 0, max: 60 },
+                { type: "slider", id: "friction", label: "Friction", value: 30, min: 5, max: 100, variant: "squiggle" },
+                { type: "sep" },
+                { type: "colour", id: "ink", label: "Ink", value: "#2b3a67", colours: ["#2b3a67", "#b23a48", "#1d1a16", "#2a7f62", "#c47a1c"] },
+                { type: "toggle", id: "slow", label: "Draw slowly", value: true, variant: "chip" },
+                { type: "action", id: "again", label: "New swing", icon: "undo", variant: "solid" },
+            ],
+        });
+        window.toy = { bar, canvas };
+        swing = makeSwing(1);
+
+        function seeded(seed) {
+            return () => {
+                seed = (seed + 0x6d2b79f5) | 0;
+                let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function makeSwing(seed) {
+            const random = seeded(seed);
+            return { seed, p: [0, 1, 2, 3].map(() => random() * Math.PI * 2), a: [0.5 + random() * 0.2, 0.3 + random() * 0.2] };
+        }
+
+        bar.on("again", () => {
+            swing = makeSwing(swing.seed + 7);
+            drawn = 0;
+        });
+        bar.on("change", (id) => {
+            if (id !== "ink" && id !== "slow") drawn = 0;
+        });
+
+        function resize() {
+            width = stage.clientWidth;
+            height = stage.clientHeight;
+            canvas.width = Math.round(width * ratio);
+            canvas.height = Math.round(height * ratio);
+        }
+
+        function penAt(t, fx, fy, damping) {
+            const fade = Math.exp(-damping * t);
+            const [p1, p2, p3, p4] = swing.p;
+            const [a1, a2] = swing.a;
+            return [
+                fade * (a1 * Math.sin(fx * t + p1) + a2 * Math.sin(fy * t * 1.003 + p2)),
+                fade * (a1 * Math.sin(fy * t + p3) + a2 * Math.sin(fx * t * 0.997 + p4)),
+            ];
+        }
+
+        function draw() {
+            const { ratio: pick, detune, friction, ink, slow } = bar.state();
+            const [fx, fy] = RATIOS[pick];
+            const damping = friction / 40000;
+            const shift = detune / 4000;
+            const size = Math.min(width, height) * 0.42;
+            const count = slow ? Math.min(POINTS, Math.floor(drawn)) : POINTS;
+
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.fillStyle = "#f3ecdd";
+            ctx.fillRect(0, 0, width, height);
+            ctx.translate(width / 2, height / 2);
+            ctx.strokeStyle = ink;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 0.45;
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const [x, y] = penAt(i * STEP, fx + shift, fy, damping);
+                ctx.lineTo(x * size, y * size);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            if (count < POINTS) {
+                const [x, y] = penAt(count * STEP, fx + shift, fy, damping);
+                ctx.fillStyle = ink;
+                ctx.beginPath();
+                ctx.arc(x * size, y * size, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        new ResizeObserver(resize).observe(stage);
+        let last = performance.now();
+        requestAnimationFrame(function loop(now) {
+            drawn += Math.min(0.05, (now - last) / 1000) * 6000;
+            last = now;
+            draw();
+            requestAnimationFrame(loop);
+        });
+    </script>
+</body>
+</html>

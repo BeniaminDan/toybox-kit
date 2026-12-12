@@ -4,6 +4,8 @@
 
 The shared toolbar for the toys at [beniamindan.com/playground](https://beniamindan.com/playground).
 
+**[Documentation and live examples](https://beniamindan.github.io/toybox-kit/)**
+
 </div>
 
 Every toy gets the same bar in the same look as the site: round pills, the striped shadow, Sora and little `//` labels. A toy lists its controls and listens for changes. The kit does the rest: the layout, the phone sheet, the help card, sound on and off, full screen, share links and remembering choices.
@@ -14,11 +16,18 @@ The camera button saves a picture of the scene at about 8K, drawn again at that 
 
 ## Use it in a toy
 
-Install a tagged version and copy `src/` in next to the toy when its image is built, so the toy still only loads files from its own address:
+```sh
+npm install toybox-kit
+```
+
+Or straight from GitHub, the latest release or a tagged one:
 
 ```sh
-npm install github:BeniaminDan/toybox-kit#v0.1.0
+npm install github:BeniaminDan/toybox-kit#semver:^0.2
+npm install github:BeniaminDan/toybox-kit#v0.2.0
 ```
+
+Copy `src/` in next to the toy when its image is built, so the toy still only loads files from its own address:
 
 ```dockerfile
 COPY node_modules/toybox-kit/src/ public/vendor/toybar/
@@ -126,12 +135,17 @@ registerControl("dice", (item, api) => {
 You need [Node.js](https://nodejs.org). No build step. canvas-hires is copied into `src/vendor/`, so toys need nothing else.
 
 ```sh
-npm start        # then open http://localhost:3000/demo/
+npm start          # then open http://localhost:3000/examples/
 npm test
-npm run vendor   # copy canvas-hires into src/vendor after updating it
+npm run docs:dev   # the documentation site
+npm run vendor     # copy canvas-hires into src/vendor after updating it
 ```
 
 `/stress/` is a page that tries hard to break the bar and the pictures: hostile labels, broken links and saved values, endless updates, lost WebGL contexts, pictures cut off halfway. Run it after any change.
+
+## Release
+
+Bump `version` in `package.json`, merge, then publish a GitHub release tagged `v` plus that version. The publish workflow puts it on npm and the docs redeploy from `main`.
 
 ## License
 

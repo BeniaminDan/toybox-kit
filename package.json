@@ -1,8 +1,23 @@
 {
   "name": "toybox-kit",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0",
   "description": "The shared toolbar for the toybox toys.",
+  "keywords": [
+    "toolbar",
+    "canvas",
+    "toy",
+    "controls",
+    "generative",
+    "creative-coding",
+    "ui"
+  ],
+  "author": "Beniamin Dan",
+  "homepage": "https://beniamindan.github.io/toybox-kit/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BeniaminDan/toybox-kit.git"
+  },
+  "bugs": "https://github.com/BeniaminDan/toybox-kit/issues",
   "type": "module",
   "exports": "./src/index.js",
   "files": [
@@ -11,10 +26,14 @@
   "scripts": {
     "start": "npx serve .",
     "test": "node --test",
-    "vendor": "node scripts/vendor.js"
+    "vendor": "node scripts/vendor.js",
+    "docs:dev": "node scripts/copy-to-docs.js && vitepress dev docs",
+    "docs:build": "node scripts/copy-to-docs.js && vitepress build docs"
   },
   "license": "MIT",
   "devDependencies": {
-    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0"
+    "canvas-hires": "github:BeniaminDan/canvas-hires#v0.1.0",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-llms": "^1.15.0"
   }
 }

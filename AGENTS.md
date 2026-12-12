@@ -21,3 +21,4 @@ The shared toolbar for the toybox toys. Plain ES modules, no build step, no runt
 - The stylesheet is one file because the bar loads it into its shadow root. Restyle with `::part()` from the toy, not by editing the kit.
 - After updating canvas-hires in `package.json`, run `npm run vendor` and commit `src/vendor/`.
 - Comments say why, in a line or two. No banners, no history.
+- The documentation lives in `docs/` (VitePress) and its toys in `examples/`. A change to the bar's options or methods updates `docs/api.md` and the guide page that covers it.

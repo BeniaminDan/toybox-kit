@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Loom · toybox kit</title>
+    <link rel="stylesheet" href="examples.css">
+    <style>
+        body {
+            background: #2a211b;
+        }
+    </style>
+</head>
+<body>
+    <div class="stage"><canvas aria-label="A loom weaving cloth row by row"></canvas></div>
+    <script type="module">
+        import { createToybar } from "../src/index.js";
+
+        // Which thread lies on top at each crossing. True means the warp, the upright thread.
+        const WEAVES = {
+            plain: (i, j) => (i + j) % 2 === 0,
+            twill: (i, j) => (i + j) % 4 < 2,
+            satin: (i, j) => (i * 2 + j) % 5 === 0,
+            basket: (i, j) => ((i >> 1) + (j >> 1)) % 2 === 0,
+        };
+
+        const stage = document.querySelector(".stage");
+        const canvas = stage.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const ratio = Math.min(2, devicePixelRatio || 1);
+        let width = 0;
+        let height = 0;
+        let woven = 0;
+
+        const bar = createToybar(stage, {
+            name: "Loom",
+            hint: "Pick a **weave** and watch the cloth grow",
+            help: ["Warp threads run up and down, the weft goes across.", "Checks swaps colours every four threads, which turns a twill into houndstooth."],
+            backdrop: canvas,
+            style: "edge",
+            readAddress: true,
+            remember: true,
+            system: ["capture", "help", "fullscreen", "share"],
+            items: [
+                { type: "choice", id: "weave", label: "Weave", value: "twill", options: [
+                    { value: "plain", label: "Plain" },
+                    { value: "twill", label: "Twill" },
+                    { value: "satin", label: "Satin" },
+                    { value: "basket", label: "Basket" },
+                ] },
+                { type: "stepper", id: "threads", label: "Threads", value: 36, min: 12, max: 72, step: 4 },
+                { type: "sep" },
+                { type: "swatches", id: "warp", label: "Warp", value: "#1f2a44", colours: ["#1f2a44", "#7a1f2b", "#2f4a32", "#e9dfc9"] },
+                { type: "swatches", id: "weft", label: "Weft", value: "#e9dfc9", colours: ["#e9dfc9", "#d9a441", "#c8553d", "#1d1a16"] },
+                { type: "toggle", id: "checks", label: "Checks", value: true, variant: "chip" },
+                { type: "sep" },
+                { type: "readout", id: "rows", label: "Rows", value: "0 rows", format: (v) => v },
+                { type: "action", id: "again", label: "Weave again", icon: "undo", variant: "ghost" },
+            ],
+        });
+        window.toy = { bar, canvas };
+
+        bar.on("again", () => (woven = 0));
+
+        function resize() {
+            width = stage.clientWidth;
+            height = stage.clientHeight;
+            canvas.width = Math.round(width * ratio);
+            canvas.height = Math.round(height * ratio);
+        }
+
+        function shade(hex, amount) {
+            const n = parseInt(hex.slice(1), 16);
+            const part = (shift) => Math.max(0, Math.min(255, ((n >> shift) & 255) + amount));
+            return `rgb(${part(16)},${part(8)},${part(0)})`;
+        }
+
+        function thread(x, y, w, h, colour, upright) {
+            const pad = Math.min(w, h) * 0.08;
+            ctx.fillStyle = shade(colour, -35);
+            ctx.fillRect(x, y, w, h);
+            ctx.fillStyle = colour;
+            if (upright) ctx.fillRect(x + pad, y, w - pad * 2, h);
+            else ctx.fillRect(x, y + pad, w, h - pad * 2);
+            ctx.strokeStyle = shade(colour, 40);
+            ctx.lineWidth = 0.35;
+            ctx.beginPath();
+            for (let k = 1; k < 4; k++) {
+                if (upright) {
+                    ctx.moveTo(x + (w * k) / 4, y + 1);
+                    ctx.lineTo(x + (w * k) / 4 + w * 0.12, y + h - 1);
+                } else {
+                    ctx.moveTo(x + 1, y + (h * k) / 4);
+                    ctx.lineTo(x + w - 1, y + (h * k) / 4 + h * 0.12);
+                }
+            }
+            ctx.stroke();
+        }
+
+        function draw() {
+            const { weave, threads, warp, weft, checks } = bar.state();
+            const over = WEAVES[weave];
+            const cell = Math.min(width, height * 1.4) / (threads + 4);
+            const columns = threads;
+            const rows = Math.floor((height - cell * 3) / cell);
+            const left = (width - columns * cell) / 2;
+            const top = cell * 1.2;
+            const done = Math.min(rows, Math.floor(woven));
+            const colourOf = (k, a, b) => (checks && Math.floor(k / 4) % 2 ? b : a);
+
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.fillStyle = "#2a211b";
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = "#5a4330";
+            ctx.fillRect(left - cell, top - cell * 0.9, columns * cell + cell * 2, cell * 0.6);
+            for (let i = 0; i < columns; i++) {
+                const x = left + i * cell;
+                ctx.strokeStyle = colourOf(i, warp, weft);
+                ctx.lineWidth = cell * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(x + cell / 2, top - cell * 0.3);
+                ctx.lineTo(x + cell / 2, top + rows * cell);
+                ctx.stroke();
+            }
+
+            for (let j = 0; j < done; j++) {
+                const y = top + (rows - 1 - j) * cell;
+                for (let i = 0; i < columns; i++) {
+                    const x = left + i * cell;
+                    if (over(i, j)) thread(x, y, cell, cell, colourOf(i, warp, weft), true);
+                    else thread(x, y, cell, cell, colourOf(j, weft, warp), false);
+                }
+            }
+
+            if (done < rows) {
+                const y = top + (rows - 1 - done) * cell;
+                const travel = (woven % 1) * (columns * cell + cell * 4) - cell * 2;
+                ctx.fillStyle = "#b07a45";
+                ctx.beginPath();
+                ctx.roundRect(left + travel - cell * 1.5, y + cell * 0.15, cell * 3, cell * 0.7, cell * 0.35);
+                ctx.fill();
+                ctx.strokeStyle = weft;
+                ctx.lineWidth = cell * 0.25;
+                ctx.beginPath();
+                ctx.moveTo(left - cell, y + cell / 2);
+                ctx.lineTo(left + travel, y + cell / 2);
+                ctx.stroke();
+            }
+            if (bar.get("rows") !== `${done} rows`) bar.set("rows", `${done} rows`);
+        }
+
+        new ResizeObserver(resize).observe(stage);
+        let last = performance.now();
+        requestAnimationFrame(function loop(now) {
+            woven += Math.min(0.05, (now - last) / 1000) * 3;
+            last = now;
+            draw();
+            requestAnimationFrame(loop);
+        });
+    </script>
+</body>
+</html>
